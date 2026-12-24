@@ -21,12 +21,11 @@ on:
       runner:
         description: "macOS runner label (switch to macos-15-intel if arm64 is queued)"
         type: choice
-        default: "macos-14"
+        default: "macos-15-intel"
         options:
-          - macos-14
+          - macos-15-intel
           - macos-15
           - macos-latest
-          - macos-15-intel
 
 permissions:
   contents: write
@@ -64,7 +63,7 @@ jobs:
   build-ios-ipa:
     name: Build Unsigned iOS IPA (arm64)
     needs: apply-ios-port
-    runs-on: ${{ inputs.runner || 'macos-14' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 60
     steps:
       - name: Checkout latest main (or tag)
