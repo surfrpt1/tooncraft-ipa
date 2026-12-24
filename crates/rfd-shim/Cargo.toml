@@ -1,0 +1,11 @@
+[package]
+name = "tooncraft-rfd-shim"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "iOS UIKit document picker and alert shim matching the rfd API used by tooncraft-desktop"
+
+[lints]
+workspace = true

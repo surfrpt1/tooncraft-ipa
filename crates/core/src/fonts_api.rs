@@ -190,8 +190,8 @@ pub fn system_font_folders() -> Vec<PathBuf> {
     } else if cfg!(target_os = "windows") {
         out.extend(var("WINDIR").or_else(|| var("SystemRoot")).map(|w| w.join("Fonts")));
         out.extend(var("LOCALAPPDATA").map(|l| l.join("Microsoft").join("Windows").join("Fonts")));
-    } else if cfg!(target_os = "macos") {
-        out.extend(["/System/Library/Fonts", "/Library/Fonts"].map(PathBuf::from));
+    } else if cfg!(target_vendor = "apple") {
+        out.extend(["/System/Library/Fonts", "/System/Library/Fonts/Core", "/System/Library/Fonts/CoreUI", "/Library/Fonts"].map(PathBuf::from));
         out.extend(home.map(|h| h.join("Library").join("Fonts")));
     } else {
         out.extend(["/usr/share/fonts", "/usr/local/share/fonts"].map(PathBuf::from));
@@ -249,7 +249,7 @@ pub fn system_fallbacks() -> Vec<Fallback> {
             ("Tahoma", &[]),
             ("Arial Unicode MS", &[]),
         ]
-    } else if cfg!(target_os = "macos") {
+    } else if cfg!(target_vendor = "apple") {
         &[
             ("Helvetica Neue", &[]),
             ("Helvetica", &[]),

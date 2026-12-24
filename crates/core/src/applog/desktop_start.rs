@@ -30,7 +30,7 @@ impl System {
             System::WindowsArm
         } else if cfg!(windows) {
             System::Windows
-        } else if cfg!(target_os = "macos") {
+        } else if cfg!(target_vendor = "apple") {
             System::Mac
         } else {
             System::Linux

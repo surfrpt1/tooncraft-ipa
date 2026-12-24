@@ -11,6 +11,11 @@ description = "ToonCraft on the desktop (Windows, macOS, Linux): a thin egui int
 # scripted input for test runs (TOONCRAFT_DRIVE)
 drive = []
 
+[lib]
+name = "tooncraft_desktop"
+path = "src/lib.rs"
+crate-type = ["staticlib", "rlib"]
+
 [[bin]]
 name = "tooncraft"
 path = "src/main.rs"
@@ -31,14 +36,18 @@ wgpu = { workspace = true }
 pollster = { workspace = true }
 # the headless snapshot (--snapshot) writes a PNG
 png = "0.18"
-# the system's file pickers (Import, Export on the projects screen)
-rfd = "0.17"
 # the pictures plugins' drawn panels show (the core's own decoder, the same release)
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 # sound output and the microphone (WASAPI, Core Audio, ALSA)
 cpal = "0.16"
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+# the system's file pickers (Import, Export on the projects screen)
+rfd = "0.17"
 # pictures copied in other apps (the system's clipboard; egui's own reads only text)
 arboard = { version = "3.7", default-features = false, features = ["image-data"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+rfd = { package = "tooncraft-rfd-shim", path = "../crates/rfd-shim" }
 
 # movies through the system's own H.264 encoder (Media Foundation); the user's locale; the memory and free space, for
 # the log; a crash in native code written to the log with the file it happened in; a pen's pointer messages (which
@@ -64,7 +73,7 @@ rustix = { version = "1", default-features = false, features = ["std", "event"] 
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 wgpu = { workspace = true, features = ["gles"] }
 
-[target.'cfg(target_os = "macos")'.dependencies]
+[target.'cfg(target_vendor = "apple")'.dependencies]
 wgpu = { workspace = true, features = ["metal"] }
 
 [build-dependencies]
