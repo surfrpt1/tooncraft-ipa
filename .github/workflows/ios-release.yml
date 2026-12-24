@@ -1,0 +1,151 @@
+name: Build & Release iOS IPA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ios-release.yml"
+      - "tooncraft-ios-port.zip"
+    tags:
+      - "v*-ios*"
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Publish a GitHub Release with the unsigned IPA"
+        type: boolean
+        default: true
+      release_tag:
+        description: "Release tag (e.g. v0.0.1-ios; auto-generated if blank)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  apply-ios-port:
+    name: Apply iOS Port Bundle (if present)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply tooncraft-ios-port.zip and push to main
+        if: hashFiles('tooncraft-ios-port.zip') != ''
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/ios-port-bundle
+          unzip -q tooncraft-ios-port.zip -d /tmp/ios-port-bundle
+          git apply /tmp/ios-port-bundle/ios-port.patch
+          cp -R /tmp/ios-port-bundle/overlay/crates .
+          cp -R /tmp/ios-port-bundle/overlay/desktop .
+          cp -R /tmp/ios-port-bundle/overlay/ios .
+          rm -f tooncraft-ios-port.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.toml crates desktop ios tooncraft-ios-port.zip
+          git commit -m "feat(ios): port ToonCraft to iOS (Metal + egui + UIKit bridge)"
+          git push origin HEAD:main
+
+  build-ios-ipa:
+    name: Build Unsigned iOS IPA (arm64)
+    needs: apply-ios-port
+    runs-on: macos-latest
+    steps:
+      - name: Checkout latest main (or tag)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ startsWith(github.ref, 'refs/tags/') && github.ref || 'main' }}
+
+      - name: Install Rust toolchain (stable >= 1.95) and iOS target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Verify Rust version
+        run: |
+          rustc --version
+          cargo --version
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ios-arm64
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Copy app icon into iOS asset catalog
+        run: |
+          cp assets/app-icon/tooncraft-1024.png ios/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+
+      - name: Build Rust static library for iOS (aarch64-apple-ios)
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        run: |
+          cargo build --release --target aarch64-apple-ios -p tooncraft-desktop --lib
+
+      - name: Generate Xcode project
+        run: |
+          xcodegen generate --spec ios/project.yml
+
+      - name: Build unsigned ToonCraft.app
+        run: |
+          xcodebuild \
+            -project ios/ToonCraft.xcodeproj \
+            -scheme ToonCraft \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            BUILD_DIR="$PWD/ios-build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          rm -rf Payload ToonCraft-ios-unsigned.ipa
+          mkdir -p Payload
+          cp -R ios-build/Release-iphoneos/ToonCraft.app Payload/
+          zip -qry ToonCraft-ios-unsigned.ipa Payload
+          ls -lh ToonCraft-ios-unsigned.ipa
+
+      - name: Upload IPA workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ToonCraft-ios-unsigned-ipa
+          path: ToonCraft-ios-unsigned.ipa
+          retention-days: 30
+
+      - name: Determine release tag
+        id: tag
+        if: startsWith(github.ref, 'refs/tags/') || inputs.create_release != false
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          elif [[ -n "${{ inputs.release_tag }}" ]]; then
+            echo "tag=${{ inputs.release_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v0.0.1-ios-$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || inputs.create_release != false
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: "ToonCraft iOS ${{ steps.tag.outputs.tag }}"
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            Unsigned iOS arm64 IPA built from ToonCraft's Rust + Metal (`wgpu`) engine and `egui` UI.
+            Sideload via SideStore, AltStore, or LiveContainer.
+            Projects and exports are stored in **Files -> On My iPhone/iPad -> ToonCraft**.
+          files: |
+            ToonCraft-ios-unsigned.ipa
