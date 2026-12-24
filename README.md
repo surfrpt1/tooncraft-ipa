@@ -40,5 +40,10 @@ The `macos-latest` runner builds `libtooncraft_desktop.a` for `aarch64-apple-ios
 
 ## License & Attribution
 
-Copyright (c) 2026 ArtCraft Team and the ToonCraft contributors.
-Dual-licensed under the **MIT License** (`LICENSE-MIT`) or the **Apache License, Version 2.0** (`LICENSE-APACHE`), at your option. See `NOTICE` and `ATTRIBUTION.md` for full third-party credits.
+This fork is based on **ToonCraft** (`bearcraft-studios/tooncraft`).
+
+- **Upstream copyright:** Copyright (c) 2026 ArtCraft Team and the ToonCraft contributors.
+- **License:** Dual-licensed under the **MIT License** (`LICENSE-MIT`) or the **Apache License, Version 2.0** (`LICENSE-APACHE`), at your option.
+- **Changes made in this fork (Apache-2.0 §4(b)):** This repository contains unofficial modifications solely to build and package ToonCraft for iOS/iPadOS (`ios/` bridge, `Cargo.toml` / `crates/` / `desktop/` iOS target gating, and `.github/workflows/ios-release.yml`), and removes upstream non-iOS workflows and links from this README.
+- **No affiliation or endorsement:** This is an unofficial personal/community port and is not affiliated with, sponsored by, or endorsed by the ArtCraft Team or the upstream ToonCraft contributors.
+- **Preserved notices:** All original copyright notices, `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, and `ATTRIBUTION.md` remain unchanged in this repository.
